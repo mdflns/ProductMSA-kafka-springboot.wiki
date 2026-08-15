@@ -76,6 +76,11 @@ networks:
 HOSTNAME=host.docker.internal
 ```
 
+- /etc/hosts
+```
+127.0.0.1 host.docker.internal
+```
+
 - cmd(docker-compose)
 ```
 c:\kafka>docker-compose -f docker-compose.yml --env-file environment.env up
