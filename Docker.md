@@ -86,3 +86,23 @@ HOSTNAME=host.docker.internal
 c:\kafka>docker-compose -f docker-compose.yml --env-file environment.env up
 ```
 
+- 새로운 Kafka Cluster ID를 랜덤으로 생성하는 경우
+```
+sh-5.1$ kafka-storage random-uuid
+irzZdUMFTg2JCHyUN_pnEQ
+sh-5.1$ 
+```
+
+'''
+sh-5.1$ kafka-metadata-quorum --bootstrap-server kafka-1:9090 describe --status
+ClusterId:              WnLkTHhkQaiJbwP8FClPhw
+LeaderId:               1
+LeaderEpoch:            10
+HighWatermark:          41485
+MaxFollowerLag:         0
+MaxFollowerLagTimeMs:   0
+CurrentVoters:          [{"id": 1, "endpoints": ["CONTROLLER://kafka-1:9091"]}, {"id": 2, "endpoints": ["CONTROLLER://kafka-2:9091"]}, {"id": 3, "endpoints": ["CONTROLLER://kafka-3:9091"]}]
+CurrentObservers:       []
+sh-5.1$ 
+'''
+
