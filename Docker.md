@@ -106,3 +106,335 @@ CurrentObservers:       []
 sh-5.1$ 
 '''
 
+Kafka · Docker · KRaft 구성 개념 정리
+1. Kafka의 기본 구성
+
+Kafka를 애플리케이션 관점에서 사용할 때 주로 접하는 개념은 다음과 같다.
+
+Kafka Cluster
+├── Broker 1
+├── Broker 2
+└── Broker 3
+      │
+      ├── Topic A
+      ├── Topic B
+      └── Topic C
+Broker
+
+Kafka 서버 하나를 의미한다.
+
+Producer가 메시지를 보내고 Consumer가 메시지를 가져가는 실제 데이터 처리를 담당한다.
+
+Topic
+
+메시지를 논리적으로 분류하는 단위이다.
+
+예를 들어:
+
+order-topic
+payment-topic
+user-topic
+Partition
+
+Topic을 여러 개로 나누어 저장하는 단위이다.
+
+order-topic
+├── Partition 0
+├── Partition 1
+└── Partition 2
+
+Partition을 여러 Broker에 분산하면 Kafka의 병렬 처리와 확장이 가능하다.
+
+2. Kafka Cluster
+
+여러 Broker가 하나의 Kafka 시스템을 구성한 것을 Kafka Cluster라고 한다.
+
+Kafka Cluster
+│
+├── Broker 1
+├── Broker 2
+└── Broker 3
+
+하나의 Broker만 사용할 수도 있지만, 운영환경에서는 여러 Broker를 구성하여 장애 대응과 확장성을 확보할 수 있다.
+
+현재 Docker Compose 구성에서는 다음과 같이 3개의 Broker가 존재한다.
+
+kafka-1 → Node ID 1
+kafka-2 → Node ID 2
+kafka-3 → Node ID 3
+3. ZooKeeper와 KRaft
+
+Kafka의 과거 구조에서는 Kafka Cluster의 메타데이터와 Broker 관리를 위해 ZooKeeper를 사용했다.
+
+기존 구조
+
+
+Kafka Broker
+     │
+     ↓
+ ZooKeeper
+
+최근 Kafka에서는 ZooKeeper를 제거하고 KRaft를 사용한다.
+
+KRaft 구조
+
+
+Kafka Cluster
+     │
+     ├── Broker
+     └── Controller
+
+KRaft는 Kafka 자체에서 Cluster Metadata를 관리하는 방식이다.
+
+현재 구성에는 ZooKeeper가 없으므로 KRaft 모드로 동작한다.
+
+4. Controller
+
+KRaft 환경에서는 Controller가 Kafka Cluster의 상태와 Metadata를 관리한다.
+
+Broker가 주로 메시지와 Topic 데이터를 처리한다면 Controller는 Cluster 자체를 관리한다.
+
+예를 들어 Topic 생성, Partition 배치, Broker 상태 등의 Cluster Metadata를 관리한다.
+
+현재 구성에서는:
+
+KAFKA_PROCESS_ROLES: broker,controller
+
+로 설정되어 있다.
+
+따라서 각 Kafka 노드가 Broker와 Controller 역할을 동시에 수행한다.
+
+kafka-1
+├── Broker
+└── Controller
+
+
+kafka-2
+├── Broker
+└── Controller
+
+
+kafka-3
+├── Broker
+└── Controller
+5. Quorum
+
+KRaft Controller들이 Cluster Metadata에 대해 합의하기 위해 구성하는 그룹을 Controller Quorum이라고 한다.
+
+현재 설정:
+
+KAFKA_CONTROLLER_QUORUM_VOTERS:
+  1@kafka-1:9091,
+  2@kafka-2:9091,
+  3@kafka-3:9091
+
+따라서 Controller Quorum은 다음과 같이 구성된다.
+
+Controller Quorum
+│
+├── Node 1 → kafka-1:9091
+├── Node 2 → kafka-2:9091
+└── Node 3 → kafka-3:9091
+
+Quorum 내에서는 하나의 Controller가 Leader가 되고 나머지가 이를 따라간다.
+
+현재 확인 결과:
+
+LeaderId: 1
+
+이므로 kafka-1이 현재 Controller Leader이다.
+
+6. Node ID
+
+각 Kafka 노드를 식별하기 위한 ID이다.
+
+현재 구성:
+
+kafka-1:
+  KAFKA_NODE_ID: 1
+
+
+kafka-2:
+  KAFKA_NODE_ID: 2
+
+
+kafka-3:
+  KAFKA_NODE_ID: 3
+
+따라서:
+
+Node 1 → kafka-1
+Node 2 → kafka-2
+Node 3 → kafka-3
+
+로 대응된다.
+
+7. Cluster ID
+
+Kafka Cluster 자체를 식별하는 고유 ID이다.
+
+현재 Compose에서는:
+
+CLUSTER_ID: "WnLkTHhkQaiJbwP8FClPhw"
+
+로 지정되어 있다.
+
+실제 KRaft 상태 확인 결과:
+
+ClusterId: WnLkTHhkQaiJbwP8FClPhw
+
+로 동일한 값이 확인되었다.
+
+따라서 현재 실행 중인 Kafka Cluster가 Compose에서 지정한 Cluster ID를 정상적으로 사용하고 있음을 확인할 수 있다.
+
+8. kafka-storage random-uuid
+
+KRaft Kafka를 직접 초기화할 때 Cluster ID를 생성하기 위해 사용할 수 있는 명령이다.
+
+kafka-storage random-uuid
+
+실행하면 다음과 같은 Cluster ID가 생성된다.
+
+irzZdUMFTg2JCHyUN_pnEQ
+
+이 ID를 사용하여 Storage를 초기화할 수 있다.
+
+kafka-storage format -t <cluster-id> -c <server.properties>
+
+다만 현재 Docker Compose에서는:
+
+CLUSTER_ID: "WnLkTHhkQaiJbwP8FClPhw"
+
+를 사용하고 있으며 이미 KRaft Cluster가 정상적으로 초기화되어 있다.
+
+따라서 이전에 생성한:
+
+irzZdUMFTg2JCHyUN_pEQ
+
+는 현재 Cluster ID와 관계없는 별도로 생성된 UUID이다.
+
+9. Listener
+
+Kafka가 네트워크 연결을 받을 주소와 포트를 정의한다.
+
+현재 설정:
+
+KAFKA_LISTENERS:
+  PLAINTEXT://:9090,
+  CONTROLLER://:9091,
+  EXTERNAL://:9092
+
+각 Listener의 역할은 다음과 같다.
+
+9090 → Kafka Broker 통신
+9091 → KRaft Controller 통신
+9092 → 외부 클라이언트 접속
+
+Node마다 외부 포트를 다르게 구성한다.
+
+kafka-1 → 9092
+kafka-2 → 9094
+kafka-3 → 9096
+10. Advertised Listener
+
+KAFKA_LISTENERS가 Kafka가 실제로 연결을 받는 주소라면, KAFKA_ADVERTISED_LISTENERS는 Kafka가 클라이언트에게 알려주는 접속 주소이다.
+
+예:
+
+KAFKA_ADVERTISED_LISTENERS:
+  PLAINTEXT://kafka-1:9090,
+  EXTERNAL://localhost:9092
+
+Docker 내부에서는:
+
+kafka-1:9090
+
+을 사용하고, Docker 외부의 클라이언트에서는:
+
+localhost:9092
+
+로 접속하도록 구성할 수 있다.
+
+Kafka 클라이언트는 최초 접속 이후 Kafka가 전달하는 Broker 정보를 사용하므로 Advertised Listener 설정이 중요하다.
+
+11. Docker Compose와 Kafka
+
+현재 구조는 Docker Compose를 사용하여 3개의 Kafka Container를 실행한다.
+
+Docker Compose
+│
+├── kafka-1
+│   ├── Broker
+│   └── Controller
+│
+├── kafka-2
+│   ├── Broker
+│   └── Controller
+│
+└── kafka-3
+    ├── Broker
+    └── Controller
+
+각 Container는 동일한 Cluster ID를 사용하고 서로 Controller Quorum을 구성한다.
+
+12. Kafka 데이터 저장
+
+Compose에는 다음 설정이 있다.
+
+KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+그리고:
+
+volumes:
+  - ./volumes/kafka-1-data:/var/lib/kafka/data
+
+따라서 Container 내부의 Kafka 데이터:
+
+/var/lib/kafka/data
+
+가 호스트의:
+
+./volumes/kafka-1-data
+
+에 저장된다.
+
+kafka-2와 kafka-3도 각각 별도의 데이터 디렉터리를 사용한다.
+
+./volumes/
+├── kafka-1-data/
+├── kafka-2-data/
+└── kafka-3-data/
+
+Container를 재생성하더라도 Volume에 저장된 Kafka 데이터를 유지할 수 있다.
+
+13. 현재 구성의 전체 구조
+
+현재 Kafka 환경을 전체적으로 표현하면 다음과 같다.
+
+                    Kafka Cluster
+                         │
+                KRaft Controller Quorum
+                         │
+          ┌──────────────┼──────────────┐
+          │              │              │
+       kafka-1        kafka-2        kafka-3
+       Node 1         Node 2         Node 3
+          │              │              │
+      Broker +       Broker +       Broker +
+      Controller     Controller     Controller
+          │              │              │
+          └──────────────┼──────────────┘
+                         │
+                    Topic / Partition
+                         │
+                Producer / Consumer
+
+현재 확인된 상태:
+
+Cluster ID      : WnLkTHhkQaiJbwP8FClPhw
+Controller      : KRaft
+Leader          : Node 1 (kafka-1)
+Voters          : Node 1, 2, 3
+Follower Lag    : 0
+
+따라서 현재 3개의 Kafka Broker가 하나의 KRaft Cluster를 구성하고 있으며, 3개의 Controller가 Quorum을 구성하고 있고 kafka-1이 Controller Leader로 정상 동작하는 상태이다.
