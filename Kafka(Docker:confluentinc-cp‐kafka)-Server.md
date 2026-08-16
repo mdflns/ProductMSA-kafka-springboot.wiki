@@ -93,7 +93,8 @@ irzZdUMFTg2JCHyUN_pnEQ
 sh-5.1$ 
 ```
 
-'''
+- 상태 확인
+```
 sh-5.1$ kafka-metadata-quorum --bootstrap-server kafka-1:9090 describe --status
 ClusterId:              WnLkTHhkQaiJbwP8FClPhw
 LeaderId:               1
@@ -104,7 +105,7 @@ MaxFollowerLagTimeMs:   0
 CurrentVoters:          [{"id": 1, "endpoints": ["CONTROLLER://kafka-1:9091"]}, {"id": 2, "endpoints": ["CONTROLLER://kafka-2:9091"]}, {"id": 3, "endpoints": ["CONTROLLER://kafka-3:9091"]}]
 CurrentObservers:       []
 sh-5.1$ 
-'''
+```
 
 # Kafka · Docker · KRaft 구성 개념 정리
 
