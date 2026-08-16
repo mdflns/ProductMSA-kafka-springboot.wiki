@@ -107,6 +107,16 @@ CurrentObservers:       []
 sh-5.1$ 
 ```
 
+- 초기화
+```
+c:\kafka>docker-compose up -d
+time="2026-08-16T23:02:31+09:00" level=warning msg="c:\\kafka\\docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+[+] up 3/3
+ ✔ Container kafka-1 Started                                                                                        5.8s
+ ✔ Container kafka-2 Started                                                                                        5.7s
+ ✔ Container kafka-3 Started  
+```
+
 # Kafka · Docker · KRaft 구성 개념 정리
 
 ## 1. Kafka 기본 구성
