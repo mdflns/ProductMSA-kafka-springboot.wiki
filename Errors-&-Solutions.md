@@ -16,6 +16,7 @@ org.apache.kafka.common.errors.KafkaStorageException: The log dir /var/lib/kafka
 docker compose down
 ```
 1.2. C:\kafka\volumes의 디렉토리 전부 삭제
+
 1.3. 다시 시작 
 ```
 docker compose up -d
