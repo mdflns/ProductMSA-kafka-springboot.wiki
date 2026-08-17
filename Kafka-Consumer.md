@@ -29,3 +29,5 @@ Option --property is deprecated and will be removed in a future version. Use --f
 The consumer rebalance protocol (KIP-848) is production-ready! Set group.protocol=consumer to try it out. See https://kafka.apache.org/documentation/#consumer_rebalance_protocol
 lastName        Song
 ```
+
+**key가 같은 메세지는 같은 파티션에 순서대로 보관된다.
