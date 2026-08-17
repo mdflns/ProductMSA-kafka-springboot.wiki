@@ -10,7 +10,6 @@
 [2026-08-17 04:59:52,689] ERROR Encountered fatal fault: Error starting LogManager (org.apache.kafka.server.fault.ProcessTerminatingFaultHandler)
 org.apache.kafka.common.errors.KafkaStorageException: The log dir /var/lib/kafka/data is already offline due to a previous IO exception.
 ```
--> 
 1.1. Kafka를 완전히 초기화
 ```
 docker compose down
