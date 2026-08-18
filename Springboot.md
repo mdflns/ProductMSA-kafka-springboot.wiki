@@ -42,3 +42,7 @@ public class KafkaConfig {
     }
 }
 ```
+
+* 프로젝트 run 후 kafka에서 topic describe하여 연동 확인
+<img width="1341" height="121" alt="image" src="https://github.com/user-attachments/assets/25c92bf5-8998-4a42-8e1d-c38d2e97b737" />
+
